@@ -1,31 +1,43 @@
+%-----------JUGADORES------------
 personaje('Elara', 5, 100).
 personaje('Kael', 3, 80).
 personaje('Rin', 7, 120).
-%-----------3 nuevos jugadores------------
 personaje('Urbin', 6, 120).
 personaje('Doley', 4, 90).
 personaje('Telemaco', 8, 60).
 
-mision(m1, 'Bosque de Sombras', 2, 50).
-mision(m2, 'Cueva del Dragón', 5, 120).
-mision(m3, 'Torre Arcana', 7, 200).
 
-
-%-----------3 nuevos enemigos------------
+%-----------ENEMIGOS------------
 enemigo('Pax', 150).
 enemigo('Vitaly', 90).
 enemigo('Ferfelus', 30).
 
 
+%-----------MISIONES------------
+mision(m1, 'Bosque de Sombras', 2, 50).
+mision(m2, 'Cueva del Dragón', 5, 120).
+mision(m3, 'Torre Arcana', 7, 200).
+mision(m4, 'Ruinas del Norte', 4, 80).
+mision(m5, 'Cima del Coloso', 8, 300).
+
+
+%-----------RELACIÓN ENTRE LAS MISIONES Y LOS ENEMIGOS---------
+mision_enemigo(m2,'Pax').
+mision_enemigo(m3,'Vitaly').
+mision_enemigo(m4,'Ferfelus').
+mision_enemigo(m5,'Pax').
+
+
+%-----------INVENTARIO DE PERSONAJES------------
 inventario('Elara', [espada, escudo, pocion]).
 inventario('Kael', [arco, flechas]).
 inventario('Rin', [varita, grimorio, pocion, amuleto]).
-%-----------Inventario de los 3 nuevos personajes------------
 inventario('Urbin', [espada]).
 inventario('Doley', [baston, amuleto]).
 inventario('Telemaco', [varita, pocion]).
 
-%-----------Definición de fuerza de ataque de las armas------
+
+%-----------FUERZA DE ATAQUE DE CADA ARMA--------
 fuerza_ataque(espada, 100).
 fuerza_ataque(escudo, 20).
 fuerza_ataque(pocion, 35).
@@ -36,12 +48,12 @@ fuerza_ataque(grimorio, 5).
 fuerza_ataque(amuleto, 60).
 fuerza_ataque(baston, 90).
 
-
-
+%-----------FUERZA DE ATAQUE DE CADA ARMA--------
 requiere(m2, escudo).
 requiere(m2, pocion).
 requiere(m3, grimorio).
 requiere(m3, pocion).
+requiere(m4, espada).
 
 
 %---------REGLAS ARITMÉTICAS Y RECURSIVAS-----------
@@ -66,6 +78,36 @@ puede_aceptar_equipo([], _).
 puede_aceptar_equipo([Cabeza | Cola], MisionID):-
     puede_aceptar(Cabeza, MisionID),
     puede_aceptar_equipo(Cola, MisionID).
+
+cubre_requisitos(_,[]).
+cubre_requisitos(Personaje, [Objeto | Resto]):-
+    tiene_requerido(Personaje, Objeto),
+    cubre_requisitos(Personaje, Resto).
+
+equipo_cubre_requisitos(_,[]).
+equipo_cubre_requisitos(Equipo, [Objeto | Resto]):-
+    member(Personaje, Equipo),
+    tiene_requerido(Personaje, Objeto),
+    equipo_cubre_requisitos(Equipo, Resto).
+
+puede_completar(Personaje, MisionID):-
+    puede_aceptar(Personaje, MisionID),
+    findall(Objeto, requiere(MisionID, Objeto), ListaRequeridos),
+    cubre_requisitos(Personaje, ListaRequeridos).
+
+puede_completar_equipo(Equipo, MisionID):-
+    puede_aceptar_equipo(Equipo, MisionID),
+    findall(Objeto, requiere(MisionID, Objeto), ListaRequeridos),
+    equipo_cubre_requisitos(Equipo, ListaRequeridos).
+
+recompensa_mision(Personaje, MisionID, XP):-
+    puede_completar(Personaje, MisionID),
+    mision(MisionID,_,_,XP).
+
+recompensa_mision_equipo(Equipo, MisionID, XP):-
+    puede_completar_equipo(Equipo, MisionID),
+    mision(Mision)
+
 
 %---------REGLAS DE UNIFICACIÓN Y COMPARACIÓN-----------
 
@@ -151,18 +193,33 @@ atacar_enemigo_grupo(ListaJugadores, Enemigo, Mensaje):-
 
 
 %--------Regla nueva: generar mensaje--------
-    generar_mensaje(Personaje, Arma, Enemigo, Confrontacion, Mensaje):-
-    (Confrontacion == 0 ->
-        (atomic_list_concat([Personaje, "ataca con", Arma, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Esta muerto"],' ', Mensaje));
-        (atomic_list_concat([Personaje, "ataca con", Arma, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Sigue vivo"],' ', Mensaje))).
+generar_mensaje(Personaje, Arma, Enemigo, Confrontacion, Mensaje):-
+(Confrontacion == 0 ->
+    (atomic_list_concat([Personaje, "ataca con", Arma, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Esta muerto"],' ', Mensaje));
+    (atomic_list_concat([Personaje, "ataca con", Arma, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Sigue vivo"],' ', Mensaje))).
 
 
-        generar_mensaje_grupo(ListaJugadores, Ataque_Total, Enemigo, Confrontacion, Mensaje):-
-            atomic_list_concat(ListaJugadores, ', ', NombresUnidos),
-        (Confrontacion == 0 -> 
-            atomic_list_concat([NombresUnidos, "ataca con un ataque total de", Ataque_Total, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Esta muerto"],' ', Mensaje);
-        (atomic_list_concat([NombresUnidos, "ataca con un ataque total de", Ataque_Total, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Sigue vivo"],' ', Mensaje))).
+generar_mensaje_grupo(ListaJugadores, Ataque_Total, Enemigo, Confrontacion, Mensaje):-
+    atomic_list_concat(ListaJugadores, ', ', NombresUnidos),
+(Confrontacion == 0 -> 
+    atomic_list_concat([NombresUnidos, "ataca con un ataque total de", Ataque_Total, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Esta muerto"],' ', Mensaje);
+(atomic_list_concat([NombresUnidos, "ataca con un ataque total de", Ataque_Total, "a", Enemigo, "La vida restante es de", Confrontacion, ".", "Sigue vivo"],' ', Mensaje))).
 
+
+mensaje_mision(Personaje, MisionID, Mensaje):-
+    mision(MisionID, NombreMision,_,XP),
+        (puede_completar(Personaje, MisionID)->
+            atomic_list_concat([Personaje, 'puede completar', NombreMision, 'y obtendra', XP, 'XP'], ' ' , Mensaje);
+            atomic_list_concat([Personaje, 'no cumple los requisitos para', NombreMision], ' ' , Mensaje)            
+    ).
+
+mensaje_mision_equipo(Equipo, MisionID, Mensaje):-
+    mision(MisionID, NombreMision,_,XP),
+    atomic_list_concat(Equipo, ', ', NombresUnidos),
+        (puede_completar_equipo(Equipo, MisionID)->
+            atomic_list_concat(['El equipo conformado por', NombresUnidos, 'puede completar', NombreMision, 'y obtendran', XP, 'XP cada uno'], ' ' , Mensaje);
+            atomic_list_concat(['El equipo conformado por', NombresUnidos, 'no cumple los requisitos para', NombreMision], ' ' , Mensaje)            
+    ).
 
 
 
