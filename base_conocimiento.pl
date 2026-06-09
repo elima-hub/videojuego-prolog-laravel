@@ -106,7 +106,7 @@ recompensa_mision(Personaje, MisionID, XP):-
 
 recompensa_mision_equipo(Equipo, MisionID, XP):-
     puede_completar_equipo(Equipo, MisionID),
-    mision(Mision)
+    mision(MisionID,_,_,XP).
 
 
 %---------REGLAS DE UNIFICACIÓN Y COMPARACIÓN-----------
@@ -220,6 +220,42 @@ mensaje_mision_equipo(Equipo, MisionID, Mensaje):-
             atomic_list_concat(['El equipo conformado por', NombresUnidos, 'puede completar', NombreMision, 'y obtendran', XP, 'XP cada uno'], ' ' , Mensaje);
             atomic_list_concat(['El equipo conformado por', NombresUnidos, 'no cumple los requisitos para', NombreMision], ' ' , Mensaje)            
     ).
+
+%------------REGLAS NUEVAS PARA CONSULTAS--------------
+
+lista_personajes(Mensaje):-
+    findall(Linea, 
+        (personaje(Nombre, Nivel, Vida), 
+        atomic_list_concat(['-', Nombre, '| Nivel:', Nivel, '| Vida:', Vida], ' ', Linea)), Lista),
+        atomic_list_concat(Lista, '\n', Mensaje).
+
+lista_misiones(Mensaje):-
+    findall(Linea, 
+        (mision(ID, Nombre, Dificultad, XP), 
+        atomic_list_concat(['-', Nombre, '| ID:', ID, '| Dificultad:', Dificultad, '| XP:', XP], ' ', Linea)), Lista),
+        atomic_list_concat(Lista, '\n', Mensaje).
+
+lista_enemigos(Mensaje):-
+    findall(Linea, 
+        (enemigo(Nombre, Vida), 
+        atomic_list_concat(['-', Nombre, '| Vida:', Vida], ' ', Linea)), Lista),
+        atomic_list_concat(Lista, '\n', Mensaje).
+
+lista_armas(Mensaje):-
+    findall(Linea, 
+        (fuerza_ataque(Arma, Fuerza), 
+        atomic_list_concat(['-', Arma, '| Fuerza de ataque:', Fuerza], ' ', Linea)), Lista),
+        atomic_list_concat(Lista, '\n', Mensaje).
+
+ver_inventario(Personaje, Mensaje):-
+    inventario(Personaje, Lista),
+    atomic_list_concat(Lista, ', ', Objetos),
+    atomic_list_concat(['Inventario de', Personaje, '->', Objetos], ' ', Mensaje).
+    
+    
+
+
+
 
 
 
