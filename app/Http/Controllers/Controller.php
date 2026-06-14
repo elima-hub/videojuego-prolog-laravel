@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\PrologService;
 use Illuminate\Http\Request;
 
-class Controller extends BaseController {
+class Controller{
 
     private PrologService $prolog;
 
