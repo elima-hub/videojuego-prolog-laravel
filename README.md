@@ -1,58 +1,91 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema de Juego Medieval
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Un juego de rol medieval modelado como base de conocimiento en Prolog, con una interfaz web en Laravel encima para poder consultarlo sin escribir una sola línea de código lógico.
 
-## About Laravel
+La idea nació de un problema práctico: la base de conocimiento funcionaba bien, pero para probarla había que abrir la consola de SWI-Prolog y escribir las consultas a mano. Quien no supiera Prolog no podía usarla. Así que armé una capa web con formularios y menús desplegables que traduce lo que el usuario elige en una consulta real contra el archivo `.pl`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Lo desarrollé solo, de punta a punta: la base de conocimiento, el puente entre PHP y Prolog, y la interfaz.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Qué hace
 
-## Learning Laravel
+Desde el navegador puedes:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Consultar personajes, misiones y equipamiento** — ver los datos cargados en la base de conocimiento
+- **Evaluar si un personaje puede completar una misión** — el sistema revisa nivel, clase y equipo requerido, y responde si es viable junto con la experiencia que otorgaría
+- **Evaluar un equipo completo** — comprueba si un grupo de personajes reúne entre todos lo necesario para una misión
+- **Simular un combate** — enfrenta a dos personajes y determina el resultado según sus atributos y equipamiento
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Todas las respuestas salen de reglas lógicas en Prolog, no de condicionales en PHP.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Cómo está construido
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+En lugar de capas de objetos, este proyecto se entiende mejor como un flujo. La consulta viaja en una sola dirección y regresa con el resultado:
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+Vista (Blade + Bootstrap)
+        ↓  el usuario elige personaje y misión
+Controller (Laravel)
+        ↓  arma los parámetros
+PrologService
+        ↓  ejecuta swipl vía shell_exec()
+base_conocimiento.pl
+        ↓  aplica las reglas y responde
+        ← el resultado sube de vuelta y se pinta en pantalla
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+El corazón del proyecto es `PrologService`. Es la clase que construye el comando de consulta, lo lanza contra el intérprete de SWI-Prolog usando `shell_exec()`, captura la salida de texto y la limpia para que Laravel pueda mostrarla como una respuesta legible.
 
-## Contributing
+La base de conocimiento define los hechos —qué personajes existen, sus niveles, qué misiones hay, qué exige cada una— y las reglas que deducen lo demás: si alguien está capacitado para una misión, si un equipo cubre los requisitos entre todos, quién gana un enfrentamiento.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Tecnologías
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Herramienta | Para qué |
+|---|---|
+| SWI-Prolog | Base de conocimiento, hechos y reglas de inferencia |
+| Laravel 13 | Framework de la capa web |
+| PHP 8.4 | Lenguaje del backend |
+| Blade | Plantillas de las vistas |
+| Bootstrap 5 | Estilos de la interfaz |
+| `shell_exec()` | Puente entre PHP y el intérprete de Prolog |
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Cómo ejecutarlo
 
-## License
+Necesitas **SWI-Prolog instalado y accesible desde la terminal** (comprueba con `swipl --version`), además de PHP 8.4 y Composer.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+git clone <URL-DEL-REPOSITORIO>
+cd sistema-juego-medieval
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan serve
+```
+
+Abre `http://localhost:8000` en el navegador.
+
+> Importante: este proyecto no se puede desplegar en un hosting estático. Necesita un servidor con SWI-Prolog instalado, porque la aplicación invoca el intérprete en cada consulta.
+
+---
+
+## Reflexión
+
+Este proyecto me obligó a cambiar de forma de pensar. Venía acostumbrado a programar diciendo *cómo* hacer las cosas paso a paso, y en Prolog uno describe *qué* es verdad y deja que el motor deduzca el resto. Las primeras reglas me salieron mal justamente por eso: intentaba escribir bucles donde bastaba con dejar que el backtracking hiciera el trabajo.
+
+Lo más complicado fue conectar los dos mundos. PHP y Prolog no hablan el mismo idioma y no existe un conector oficial entre ellos, así que la comunicación termina siendo texto plano: armo un comando, lo ejecuto con `shell_exec()` y recibo de vuelta una cadena que hay que interpretar. Ahí aprendí a validar cada entrada antes de mandarla al comando y a manejar el caso en que Prolog no devuelve nada, que al principio rompía la vista sin explicación.
+
+Al final me quedó claro que integrar dos paradigmas distintos no es cuestión de que ambos funcionen por separado, sino de diseñar bien la frontera entre los dos.
+
+---
+
+## Autor
+
+**Eddy Lima** — Ingeniería en Sistemas, Universidad Espíritu Santo
+[github.com/elima-hub](https://github.com/elima-hub) · [elima-hub.github.io](https://elima-hub.github.io/)
